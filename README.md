@@ -1,4 +1,8 @@
-# syact
+<p align="center">
+    <img src="design/syact_logo_text.png" width="80%" />
+</p>
+
+---
 
 A library that defines actuators and their interaction with each other.
 
