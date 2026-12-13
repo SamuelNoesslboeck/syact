@@ -220,6 +220,7 @@ pub trait ActuatorParent {
                         ActuatorState::Idle => ActuatorState::Idle,
                         ActuatorState::MovingToPos(child_pos, dir) => ActuatorState::MovingToPos(self.position_for_parent(child_pos), dir),
                         ActuatorState::ContMoving(dir) => ActuatorState::ContMoving(dir),
+                        ActuatorState::Stopping(dir) => ActuatorState::Stopping(dir),
                         ActuatorState::Error(err) => ActuatorState::Error(self.error_for_parent(err))
                     }
                 }

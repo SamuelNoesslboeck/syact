@@ -19,7 +19,9 @@ jobs:
     - name: Install deps
       run:  sudo apt-get install -y libudev-dev
     - name: Build
-      run: cargo build --verbose
+      run: |
+        cargo build --no-default-features 
+        cargo build --verbose 
     - name: Build docs
       run: cargo doc --verbose
     - name: Run tests

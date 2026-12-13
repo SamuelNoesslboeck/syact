@@ -95,6 +95,10 @@ impl SyncActuator for DemoActuator {
 
         Ok(())
     }
+
+    fn __wait_finish_core(&self) -> Result<(), ActuatorError<Self::Units>> {
+        Ok(())    // ALl movements are instatnanious
+    }
 }
 
 impl Interruptible for DemoActuator {
