@@ -60,7 +60,7 @@ impl SyncActuator for DemoActuator {
         let dir = rel_dist.get_direction();
 
         // Implementation of state update unneccessary, just for showcase here (DemoActuator does movements instantly)
-        self.vars.state = ActuatorState::Moving(dir);
+        self.vars.state = ActuatorState::MovingToPos(self.position() + rel_dist, dir);
         self.vars.velocity = Some(RadPerSecond::ZERO);
         self.vars.acceleration = Some(RadPerSecond2::ZERO);
 
@@ -80,9 +80,19 @@ impl SyncActuator for DemoActuator {
     }
     
     fn __drive_cont_core(&mut self, speed : Factor, dir : Direction) -> Result<(), ActuatorError<Rotary>> {
-        self.vars.state = ActuatorState::Moving(dir);
+        self.vars.state = ActuatorState::ContMoving(dir);
         self.vars.velocity = Some(self.vel_possible() * speed);
         self.vars.acceleration = Some(RadPerSecond2::ZERO);
+        Ok(())
+    }
+
+    fn stop_action(&mut self) -> Result<(), ActuatorError<Self::Units>> {
+        if !matches!(self.state(), ActuatorState::Stopping(_)) {
+            self.vars.state = ActuatorState::Idle;
+            self.vars.velocity = Some(RadPerSecond::ZERO);
+            self.vars.acceleration = Some(RadPerSecond2::ZERO);
+        }
+
         Ok(())
     }
 }

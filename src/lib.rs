@@ -90,6 +90,15 @@ pub enum ActuatorError<U : UnitSet> {
         InterfaceError,
     // 
 
+    // Concurrency
+        /// The actuator is already busy with another operation and cannot perform the requested one
+        Busy,
+        /// The current operation cannot be waited for, e.g. continuous movements
+        NotWaitable,
+        /// The current operation cannot be stopped, e.g. error movements
+        NotStopable,
+    //
+
     /// The component has been interrupted during the last movement operation and said interrrupt was not attended, meaning it might not be intentional
     UnattendedInterrupt(InterruptReason),
     /// The actuator has been overloaded

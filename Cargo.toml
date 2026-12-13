@@ -19,7 +19,7 @@ serde = { version = "1.0.229", default-features = false, features = [ "derive" ]
 syunit = "0.5.0"
 
 [features]
-default = [ "serde" ]
+default = [ "serde", "__doctest_helper" ]
 serde = [ "dep:serde", "syunit/serde" ]
 __doctest_helper = [ ]
 
