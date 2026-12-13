@@ -17,10 +17,32 @@ pub enum ActuatorState<U : UnitSet> {
     /// The actuator is inactive
     #[default]
     Idle,
-    /// The actuator is moving in the underlying [Direction]
-    Moving(Direction),
+    /// The actuator is moving to a specific position in the underlying [Direction]
+    MovingToPos(U::Position, Direction),
+    /// The actuator is moving continuously in the underlying [Direction]
+    ContMoving(Direction),
+    /// The actuator is currently decelerating to stop with the given [Direction]
+    Stopping(Direction),
     /// The acutator has ran into an [ActuatorError]
     Error(ActuatorError<U>)
+}
+
+impl<U : UnitSet> ActuatorState<U> {
+    pub fn direction(&self) -> Option<Direction> {
+        match self {
+            Self::MovingToPos(_, dir) => Some(*dir),
+            Self::ContMoving(dir) => Some(*dir),
+            Self::Stopping(dir) => Some(*dir),
+            _ => None
+        }
+    }
+
+    pub fn is_waitable(self) -> bool {
+        match self {
+            Self::MovingToPos(_, _) => true,
+            _ => false
+        }
+    }
 }
 
 /// Stores variables that can change in the process of the program

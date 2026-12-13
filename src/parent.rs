@@ -175,6 +175,9 @@ pub trait ActuatorParent {
                     ActuatorError::PinError => ActuatorError::PinError,
                     ActuatorError::InterfaceError => ActuatorError::InterfaceError,
 
+                    ActuatorError::Busy => ActuatorError::Busy,
+                    ActuatorError::NotWaitable => ActuatorError::NotWaitable,
+
                     ActuatorError::UnattendedInterrupt(reason) => ActuatorError::UnattendedInterrupt(reason),
                     ActuatorError::Overload => ActuatorError::Overload,
                     ActuatorError::Other => ActuatorError::Other
@@ -215,7 +218,9 @@ pub trait ActuatorParent {
                 fn state(&self) -> crate::data::ActuatorState<Self::Units> {
                     match self.child().state() {
                         ActuatorState::Idle => ActuatorState::Idle,
-                        ActuatorState::Moving(dir) => ActuatorState::Moving(dir),
+                        ActuatorState::MovingToPos(child_pos, dir) => ActuatorState::MovingToPos(self.position_for_parent(child_pos), dir),
+                        ActuatorState::ContMoving(dir) => ActuatorState::ContMoving(dir),
+                        ActuatorState::Stopping(dir) => ActuatorState::Stopping(dir),
                         ActuatorState::Error(err) => ActuatorState::Error(self.error_for_parent(err))
                     }
                 }
@@ -312,7 +317,10 @@ pub trait ActuatorParent {
                     let max = max.map(|g| self.position_for_child(g));
                     self.child_mut().overwrite_pos_limits(min, max)
                 }
-                
+            // 
+
+
+            // Drive    
                 fn __drive_rel_core(&mut self, rel_dist : <T::Input as UnitSet>::Distance, speed : Factor) -> Result<(), ActuatorError<T::Input>> {
                     let dist = self.dist_for_child(rel_dist);
                     self.child_mut().__drive_rel_core(dist, speed)
@@ -324,15 +332,24 @@ pub trait ActuatorParent {
                         .map_err(|err| self.error_for_parent(err))
                 }
             // 
+
+            fn stop_action(&mut self) -> Result<(), ActuatorError<Self::Units>> {
+                self.child_mut().stop_action()
+                    .map_err(|err| self.error_for_parent(err))
+            }
+
+            fn __wait_finish_core(&self) -> Result<(), ActuatorError<T::Input>> {
+                self.child().__wait_finish_core()
+                    .map_err(|err| self.error_for_parent(err))
+            }
         }
-    
     //
 
     impl<T : RatioActuatorParent> AdvSyncActuator for T
     where 
         T::Child : AdvSyncActuator<Units = T::Output>
     {
-        fn update_load_calc(&mut self) -> Result<(), ActuatorError<Self::Units>> {
+        fn update_load_calc(&mut self) -> Result<(), ActuatorError<T::Input>> {
             self.child_mut().update_load_calc()
                 .map_err(|err| self.error_for_parent(err))
         }

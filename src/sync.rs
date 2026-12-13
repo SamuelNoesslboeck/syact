@@ -364,15 +364,21 @@ pub trait SyncActuator {
     /* Movement */
         /// Core function of [Self::drive_rel] & [Self::drive_abs]: For the user to implement, all checks for validity of units considering the bounds etc. will
         /// be done by the main function and are not required again
+        #[doc(hidden)]
         fn __drive_rel_core(&mut self, rel_dist : <Self::Units as UnitSet>::Distance, speed : Factor) -> Result<(), ActuatorError<Self::Units>>;
 
         ///  Core function of [Self::drive_cont]: For the user to implement, all checks for validity of units considering the bounds etc. will
         /// be done by the main function and are not required again
+        #[doc(hidden)]
         fn __drive_cont_core(&mut self, speed : Factor, direction : Direction) -> Result<(), ActuatorError<Self::Units>>; 
 
         /// Moves the component by the relative distance with the given factor of `speed` to the maximum possible. 
         /// [Self::vel_possible()] and a desired speed can be used to calculate a factor
         fn drive_rel(&mut self, rel_dist : <Self::Units as UnitSet>::Distance, speed : Factor) -> Result<(), ActuatorError<Self::Units>> {
+            if self.state().is_waitable() {
+                return Err(ActuatorError::Busy);
+            }
+
             let end_pos = self.position() + rel_dist;
             let res_lim = self.resolve_limits_for_pos(end_pos);
 
@@ -387,6 +393,10 @@ pub trait SyncActuator {
         /// Moves the component to the absolute position with the given factor of `speed` to the maximum possible. 
         /// [Self::vel_possible()] and a desired speed can be used to calculate a factor
         fn drive_abs(&mut self, end_pos : <Self::Units as UnitSet>::Position, speed : Factor) -> Result<(), ActuatorError<Self::Units>> {
+            if self.state().is_waitable() {
+                return Err(ActuatorError::Busy);
+            }
+
             let res_lim = self.resolve_limits_for_pos(end_pos);
 
             // Checking for bounds
@@ -401,18 +411,42 @@ pub trait SyncActuator {
         /// Start the movement process of the component with the given factor `speed` of the maximum possible velocity.
         /// If a fixed speed is desired, use [Self::vel_possible] to calculate the factor and [Unit::get_direction]
         fn drive_cont_fac(&mut self, speed : Factor, direction : Direction) -> Result<(), ActuatorError<Self::Units>> {
+            if self.state().is_waitable() {
+                return Err(ActuatorError::Busy);
+            }
+
             // Currently no checks required as `speed` and `direction` are safe units
             self.__drive_cont_core(speed, direction)
         }
 
         /// Start the movement process of the component with the given `speed`, positive values mean [Direction::CW]
         fn drive_cont_speed(&mut self, speed : <Self::Units as UnitSet>::Velocity) -> Result<(), ActuatorError<Self::Units>> {
+            if self.state().is_waitable() {
+                return Err(ActuatorError::Busy);
+            }
+            
             let dir = speed.get_direction();
 
             self.__drive_cont_core(
                 Factor::try_new(speed.abs() / self.vel_possible()).ok_or(ActuatorError::InvalidVelocity(speed))?, 
                 dir
             )
+        }
+    /**/
+
+    /* Concurrency */
+        /// Stops the current action of the actuator
+        fn stop_action(&mut self) -> Result<(), ActuatorError<Self::Units>>;
+
+        #[doc(hidden)]
+        fn __wait_finish_core(&self) -> Result<(), ActuatorError<Self::Units>>;
+
+        fn wait_finish(&self) -> Result<(), ActuatorError<Self::Units>> {
+            if self.state().is_waitable() {
+                self.__wait_finish_core()
+            } else {
+                Err(ActuatorError::NotWaitable)
+            }
         }
     /**/
 }
@@ -525,4 +559,3 @@ pub trait DefinedActuator : SyncActuator {
     /// The time required to perform a certain PTP (Point-To-Point movement)
     fn ptp_time_for_distance(&self, abs_pos_0 : <Self::Units as UnitSet>::Position, abs_pos_t : <Self::Units as UnitSet>::Position) -> <Self::Units as UnitSet>::Time;
 }
-// 
